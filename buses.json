@@ -1,0 +1,14 @@
+{
+ "_about": "Sample data. Bus routes -> riders (exact employee names). Loaded once into the app (db.init_db); edited in the app after that.",
+ "buses": {
+  "خط نموذجي 1": [
+   "موظف نموذجي 1",
+   "موظف نموذجي 2",
+   "موظف نموذجي 3"
+  ],
+  "خط نموذجي 2": [
+   "موظف نموذجي 4",
+   "موظف نموذجي 5"
+  ]
+ }
+}

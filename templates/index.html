@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سجل حضور الموظفين - شركة نموذجية</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_version) }}">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>سجل حضور الموظفين</h1>
+    <div class="sub">شركة نموذجية</div>
+  </div>
+  <div class="user-bar">
+    <span>{{ me.display_name }} ({{ me.role_label }})</span>
+    <button id="changePasswordBtn" type="button">تغيير كلمة السر</button>
+    <form method="post" action="{{ url_for('logout') }}"><button type="submit">خروج</button></form>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="entry" data-need="forms">التسجيل والنماذج</button>
+  <button class="tab-btn" data-tab="todo">سراكى <span id="todoCount" class="todo-count hidden" title="سجلات مستنياك"></span></button>
+  <button class="tab-btn" data-tab="workers" data-need="report">التقارير</button>
+  <button class="tab-btn" data-tab="scan" data-need="scanner">مراجعة البصمة</button>
+  <button class="tab-btn" data-tab="manage" data-need="people">إدارة الموظفين والأنواع</button>
+  <button class="tab-btn" data-tab="users" data-need="people">المستخدمين والصلاحيات</button>
+</nav>
+
+<main>
+
+<section id="tab-entry" class="tab-panel active">
+  <div id="entryForms">
+  <details class="card" data-need="periods" id="mpCard">
+    <summary><h3 style="display:inline">فترات الشهور</h3> <span class="hint">(المشرف العام أو المدير بيحدد الفترة الأولى والتانية لكل شهر)</span></summary>
+    <p class="hint">أقسام الأسبوعين: الفترة الأولى والفترة التانية. الأقسام الشهرية: من بداية الأولى لنهاية التانية.
+      التانية بتبدأ تاني يوم بعد نهاية الأولى. العامل مبيقدرش يعمل نموذج أو سجل غير بالفترات دي، وفي النماذج والتقارير
+      لما تختار الشهر والفترة التواريخ بتتملى لوحدها منها.</p>
+    <div class="form-row">
+      <label>الشهر</label> <input type="month" id="mpMonth">
+      <label>الأولى من</label> <input type="date" id="mpP1Start">
+      <label>إلى</label> <input type="date" id="mpP1End">
+      <label>التانية من</label> <b id="mpP2Start">-</b>
+      <label>إلى</label> <input type="date" id="mpP2End">
+      <button type="button" id="mpSaveBtn" class="primary">حفظ</button>
+      <span id="mpMsg" class="hint"></span>
+    </div>
+    <div class="table-scroll"><table id="mpTable" class="simple-table"></table></div>
+  </details>
+  <div class="card" data-need="enter">
+    <h3>1) نماذج Excel للتعبية</h3>
+    <p class="hint">
+      اختار قسم واحد أو أكتر، وحدد التواريخ، واضغط "تحميل النماذج": <b>ملف Excel منفصل لكل قسم</b>
+      في فولدر التنزيلات (لو أكتر من 5 أقسام بينزلوا في ملف مضغوط واحد). أقسام الأسبوعين والأقسام
+      الشهرية ممكن كل واحدة تبدأ من تاريخ مختلف، والنهاية تاريخ واحد للكل.
+    </p>
+    <div class="form-row">
+      <label>الشهر</label> <input type="month" id="bulkMonth">
+      <button type="button" id="bulkPickFirst" title="أقسام الأسبوعين - الفترة الأولى">الفترة الأولى</button>
+      <button type="button" id="bulkPickSecond" title="كل الأقسام - الأسبوعين: الفترة التانية، الشهري: الشهر كله">الفترة الثانية</button>
+      <button type="button" id="bulkPickNone">إلغاء التحديد</button>
+      <span id="bulkPickCount" class="hint"></span>
+    </div>
+    <p class="hint">التواريخ بتتملى لوحدها من "فترات الشهور" (اللي المشرف العام أو المدير حددها): الفترة الأولى = أقسام الأسبوعين.
+      الفترة الثانية = كل الأقسام: الأسبوعين الفترة التانية، والشهري الشهر كله (من بداية الأولى). <span data-need="edit">تقدر تغيّر التواريخ بإيدك.</span></p>
+    <details id="bulkSectionsDrop" class="sec-dropdown">
+      <summary id="bulkSectionsSummary">الأقسام: اختار ▾</summary>
+      <div id="bulkSections" class="sec-dropdown-list"></div>
+    </details>
+    <div class="form-row" style="margin-top:12px">
+      <span id="bulkBiStartWrap"><label>بداية أقسام الأسبوعين</label> <input type="date" id="bulkBiStart"></span>
+      <span id="bulkMoStartWrap"><label>بداية الأقسام الشهرية</label> <input type="date" id="bulkMoStart"></span>
+      <label>تاريخ النهاية</label> <input type="date" id="bulkEnd">
+      <span class="hint">(بيتحسب لوحده من البداية - تقدر تغيّره)</span>
+    </div>
+    <div class="form-row">
+      <label>ملاحظة (اختياري)</label>
+      <input type="text" id="bulkTitle" placeholder="مثال: صرف أول الشهر">
+    </div>
+    <div class="form-row">
+      <button id="bulkExportBtn" class="secondary">تحميل النماذج (Excel)</button>
+      <button id="loadGridBtn" class="primary" data-need="edit">عرض الجدول للتعبية هنا</button>
+      <span id="bulkExportStatus" class="hint"></span>
+    </div>
+    <p class="hint" data-need="edit">"عرض الجدول للتعبية هنا" = تكتب الحضور بنفسك على الشاشة بدل Excel (لقسم واحد).</p>
+  </div>
+
+  <div class="card" data-need="enter">
+    <h3>2) استيراد النماذج المعبأة</h3>
+    <p class="hint">
+      اختار كل الملفات المعبأة مرة واحدة (افتح الفولدر واضغط Ctrl+A)، أو ملف مضغوط فيه النماذج -
+      البرنامج بيقراها على طول ويعرض جدول بكل ملف. علّم على الملفات اللي عايز تحفظها
+      (كلها متعلّم عليها في الأول) - <b>مفيش حاجة بتتسجل قبل ما تضغط "حفظ المحدد"</b>.
+      بعد الحفظ تقدر تفتح أي سجل من تبويب "سراكى" للمراجعة أو التعديل.
+    </p>
+    <p class="hint" data-need-not="edit">
+      بعد "حفظ المحدد" السجلات بتبقى <b>مسودة</b> عندك - ابعتها للمشرف من تبويب <b>"السجلات"</b>.
+    </p>
+    <div class="form-row">
+      <input type="file" id="bulkImportFiles" accept=".xlsx,.zip" multiple>
+      <span id="bulkImportStatus" class="hint"></span>
+    </div>
+    <div class="table-scroll"><table id="bulkPreviewTable" class="simple-table"></table></div>
+    <div class="grid-toolbar">
+      <button id="bulkSaveBtn" class="primary hidden">حفظ المحدد</button>
+      <span id="bulkSaveStatus" class="hint"></span>
+    </div>
+  </div>
+  </div>
+
+  <div id="gridWrap" class="card hidden">
+    <div class="sheet-top">
+      <button id="gridBackBtn" type="button">← رجوع</button>
+      <h3 id="gridInfo" class="grid-info"></h3>
+    </div>
+    <div id="periodStatusBar" class="status-bar hidden"></div>
+    <div class="grid-toolbar">
+      <button id="markAllPresentBtn">تعليم الكل "حضور" في أيام العمل (لحد النهارده)</button>
+      <span class="hint">الجمعة والسبت: خانة فاضية افتراضياً - يمكن اختيار "اضافى" أو "سفر" أو "مأمورية" لمن اشتغل</span>
+    </div>
+    <div id="scanGridStatus" class="hidden"></div>
+    <div id="scanLegend" class="scan-legend hidden">
+      مقارنة بالبصمة:
+      <span class="scan-chip scan-no_scan">مكتوب حضور بدون بصمة</span>
+      <span class="scan-chip scan-partial">بصمة انصراف فقط</span>
+      <span class="scan-chip scan-contradiction">تناقض مع البصمة</span>
+      <span class="scan-chip scan-override">مؤكد يدوياً</span>
+      <span class="hint" data-need="scanner">اضغط على علامة ! في أي خانة ملونة لتأكيدها يدوياً (مثلاً حضر ونسي البصمة)</span>
+    </div>
+    <div class="table-scroll">
+      <div id="attendanceTable"></div>
+    </div>
+    <div class="table-scroll">
+      <div id="extraTable"></div>
+    </div>
+    <div class="grid-toolbar">
+      <button id="saveBtn" class="primary">حفظ البيانات</button>
+      <button id="exportBtn" class="secondary hidden">🖨 طباعة / PDF</button>
+      <span id="saveStatus" class="hint"></span>
+    </div>
+  </div>
+</section>
+
+<section id="tab-todo" class="tab-panel">
+  <div class="card">
+    <h3 id="todoTitle">سراكى <span id="todoCountInline" class="todo-count hidden"></span></h3>
+    <p class="hint"><span class="todo-dot"></span> = <span id="todoHint"></span></p>
+    <div class="form-row">
+      <label>عرض</label>
+      <select id="historyStatusFilter">
+        <option value="">الكل</option>
+        <option value="__mine">المطلوب مني بس</option>
+      </select>
+    </div>
+    <div class="form-row" id="todoActions"></div>
+    <div class="table-scroll"><table id="historyTable" class="simple-table"></table></div>
+  </div>
+
+  <div class="card" id="sectionViewCard">
+    <h3>عرض قسم لأي فترة</h3>
+    <p class="hint">اختار القسم والتواريخ - بيظهر زي السجل بالظبط. كل يوم من سجله، ولو اليوم ملهوش سجل
+      لسه بيظهر اللي متحفظ في البرنامج (بخط مائل رمادي). لو الأيام دي ملهاش سجل تقدر تكتب السهر والخصم والحافز والمواصلات
+      والملاحظات وتحفظها كسجل جديد. الحالة نفسها بتتعدل من "يتسجل" في تقرير البصمة، أو من السجل بعد ما يتحفظ.</p>
+    <div class="map-tools">
+      <label>القسم</label> <select id="svType"></select>
+      <span class="quick-dates" data-target="sv">
+        <button type="button" data-range="week">الأسبوع ده</button>
+        <button type="button" data-range="month">الشهر ده</button>
+        <button type="button" data-range="last_month">الشهر اللي فات</button>
+      </span>
+      <span class="mp-pick" data-target="sv"><label>الشهر</label> <input type="month">
+        <button type="button" data-mp="first">الفترة الأولى</button><button type="button" data-mp="second">الفترة التانية</button><button type="button" data-mp="month">الشهر كله</button></span>
+      <label>من</label> <input type="date" id="svStart">
+      <label>إلى</label> <input type="date" id="svEnd">
+      <button id="svBtn" class="primary">عرض</button>
+    </div>
+    <div id="svInfo" class="hint"></div>
+    <div id="svLegend" class="scan-legend hidden">
+      مقارنة بالبصمة:
+      <span class="scan-chip scan-no_scan">مكتوب حضور بدون بصمة</span>
+      <span class="scan-chip scan-partial">بصمة انصراف فقط</span>
+      <span class="scan-chip scan-contradiction">تناقض مع البصمة</span>
+      <span class="scan-chip scan-override">مؤكد يدوياً</span>
+      <span class="scan-chip scan-ok">مطابق</span>
+    </div>
+    <div class="table-scroll"><div id="svGrid"></div></div>
+    <div class="table-scroll"><div id="svExtra"></div></div>
+    <div id="svSaveBar" class="grid-toolbar hidden">
+      <label>ملاحظة السجل (اختياري)</label> <input type="text" id="svTitle" maxlength="100">
+      <button id="svSaveBtn" class="primary">حفظ كسجل جديد</button>
+      <span id="svSaveStatus" class="hint"></span>
+    </div>
+  </div>
+</section>
+
+<section id="tab-workers" class="tab-panel">
+  <div class="card">
+    <h3>تقرير المرتبات <span class="hint">(من السجلات المعتمدة بس)</span></h3>
+    <p class="hint">
+      اختار الفترة والأقسام. أي سجل لسه مش معتمد <b>مش بيتحسب</b> وبيظهر في التنبيهات فوق التقرير،
+      وكمان الأيام اللي ملهاش سجل معتمد. الخصم والحافز والمواصلات بيتحسبوا للسجل اللي <b>بينتهي</b> جوه الفترة.
+    </p>
+    <div class="form-row">
+      <label>الشهر</label> <input type="month" id="payMonth">
+      <button type="button" data-pay-pick="first" title="أقسام الأسبوعين - الفترة الأولى">الفترة الأولى</button>
+      <button type="button" data-pay-pick="second" title="كل الأقسام - الأسبوعين: الفترة التانية، الشهري: الشهر كله">الفترة الثانية</button>
+      <button type="button" data-pay-pick="none">إلغاء التحديد</button>
+      <span id="payPickCount" class="hint"></span>
+    </div>
+    <details id="paySectionsDrop" class="sec-dropdown">
+      <summary id="paySectionsSummary">الأقسام: اختار ▾</summary>
+      <div id="paySections" class="sec-dropdown-list"></div>
+    </details>
+    <div class="form-row" style="margin-top:12px">
+      <span id="payBiStartWrap"><label>بداية أقسام الأسبوعين</label> <input type="date" id="payBiStart"></span>
+      <span id="payMoStartWrap"><label>بداية الأقسام الشهرية</label> <input type="date" id="payMoStart"></span>
+      <label>تاريخ النهاية</label> <input type="date" id="payEnd">
+    </div>
+    <div class="form-row" style="margin-top:12px">
+      <button id="payShowBtn" class="primary">عرض التقرير</button>
+      <button id="payExcelBtn" class="secondary">تحميل Excel</button>
+      <span id="payStatus" class="hint"></span>
+    </div>
+    <div id="payWarnings"></div>
+    <div id="payResult" class="table-scroll"></div>
+  </div>
+
+  <div class="card">
+    <h3>ملخص موظف</h3>
+    <p class="hint">دبل كليك على اسم أي موظف لعرض ملخص حضوره الكامل.</p>
+    <div id="workersBySection" class="workers-by-section"></div>
+  </div>
+</section>
+
+<section id="tab-scan" class="tab-panel">
+  <div class="card" data-need="manage">
+    <h3>جهاز البصمة</h3>
+    <div id="deviceStatus" class="device-status hint">جارٍ التحميل...</div>
+    <div class="form-row" data-need="scanner_import">
+      <button id="devicePullBtn" class="primary">سحب البصمات من الجهاز الآن</button>
+      <span id="devicePullMsg" class="hint"></span>
+    </div>
+    <details id="devicePullsBox" class="map-box">
+      <summary>سجل السحب من الجهاز <span id="devicePullsCount" class="hint"></span></summary>
+      <p class="hint" style="margin:4px 0">كل مرة البرنامج سحب فيها من الجهاز (تلقائي أو "سحب الآن"). مسح سحب بيشيل
+        البصمات اللي جابها من المراجعة - والسحب اللي بعده بيرجّعها تاني من الجهاز.</p>
+      <div class="map-scroll"><table id="devicePullsTable" class="compact-table"></table></div>
+    </details>
+    <details id="deviceMapBox" class="map-box">
+      <summary>أرقام الجهاز والأسماء <span id="deviceMapCount" class="hint"></span></summary>
+      <div class="map-tools">
+        <input type="text" id="deviceMapSearch" placeholder="بحث برقم أو اسم">
+        <select id="deviceMapFilter">
+          <option value="">الكل</option>
+          <option value="unlinked">مش مربوط</option>
+          <option value="linked">مربوط</option>
+          <option value="ignored">مش موظف عندنا</option>
+        </select>
+      </div>
+      <div class="map-scroll"><table id="deviceMapTable" class="compact-table"></table></div>
+      <div class="map-tools" data-need="scanner_import">
+        <span class="hint">إضافة رقم:</span>
+        <input type="text" id="deviceMapNewPin" placeholder="الرقم" dir="ltr" style="width:80px">
+        <input type="text" id="deviceMapNewName" placeholder="الاسم">
+        <button id="deviceMapAddBtn">إضافة</button>
+      </div>
+    </details>
+    <details id="deviceSettingsBox" data-need="manage">
+      <summary>إعدادات الجهاز والتأخير</summary>
+      <p class="hint">
+        البرنامج بيقرا من الجهاز بس (زي برنامج ZKTime) - مش بيمسح ولا بيغير أي حاجة عليه.
+        الـ IP ورقم الجهاز التسلسلي موجودين في الجهاز: Menu ← Comm. ← Ethernet، و Menu ← System Info.
+      </p>
+      <div class="form-row">
+        <label>IP الجهاز</label> <input type="text" id="devIp" placeholder="192.168.1.50" dir="ltr">
+        <label>البورت</label> <input type="number" id="devPort" min="1" max="65535" style="width:90px">
+        <label>كلمة سر الاتصال (Comm Key)</label>
+        <input type="password" id="devKey" autocomplete="off" placeholder="سيبها فاضية = من غير تغيير" style="width:170px">
+      </div>
+      <div class="form-row">
+        <label>الرقم التسلسلي (للتأكد إنه الجهاز الصح)</label>
+        <input type="text" id="devSerial" dir="ltr" placeholder="SN0000000000">
+        <label>ترميز الأسماء</label> <select id="devEncoding"></select>
+      </div>
+      <div class="form-row">
+        <label>ميعاد السحب كل ليلة</label> <input type="time" id="devSyncTime">
+        <label>بصمة لوحدها بعد الساعة دي = انصراف</label> <input type="time" id="devOutAfter">
+      </div>
+      <div class="form-row">
+        <label>ميعاد بداية الشغل (للتأخير)</label> <input type="time" id="devWorkStart">
+        <label>دقايق سماح</label> <input type="number" id="devGrace" min="0" max="180" style="width:80px">
+        <span class="hint">سيب ميعاد البداية فاضي لو مش عايز حساب تأخير</span>
+      </div>
+      <div class="form-row">
+        <button id="deviceSaveBtn" class="primary">حفظ الإعدادات</button>
+        <span id="deviceSaveMsg" class="hint"></span>
+      </div>
+    </details>
+  </div>
+
+  <div id="deviceUnlinkedCard" class="card hidden" data-need="manage">
+    <h3>أسماء على الجهاز محتاجة ربط بموظف</h3>
+    <p class="hint">
+      دول ناس على جهاز البصمة لسه مش مربوطين بموظف في البرنامج. اختار الموظف المقابل لكل اسم
+      (أو "مش موظف عندنا") واضغط حفظ - البصمات القديمة بتاعتهم هتظهر في المراجعة على طول.
+    </p>
+    <div class="table-scroll"><table id="deviceUnlinkedTable" class="simple-table"></table></div>
+    <div class="grid-toolbar"><button id="deviceLinkBtn" class="primary">حفظ الربط</button></div>
+  </div>
+
+  <div class="card">
+    <h3 class="title-action">تقرير البصمة (يومي / أسبوعي / شهري)
+      <button id="fpPullBtn" class="primary pull-btn hidden" type="button" title="يقرا البصمات الجديدة من جهاز البصمة دلوقتي (زي السحب اللي بيحصل كل ليلة)">⟳ سحب البصمات من الجهاز الآن</button></h3>
+    <p class="hint">من البصمة لوحدها - مش محتاج السجل يكون اتكتب. أيام الجمعة والسبت مش بتتحسب
+      غياب (إلا للي بيشتغل الجمعة والسبت)، والأيام اللي مفيهاش بيانات من الجهاز مش بتتحسب غياب.</p>
+    <div class="form-row">
+      <label>القسم</label> <select id="fpReportType"></select>
+      <span class="quick-dates" data-target="fpReport">
+        <button type="button" data-range="today">النهارده</button>
+        <button type="button" data-range="yesterday">امبارح</button>
+        <button type="button" data-range="week">الأسبوع ده</button>
+        <button type="button" data-range="month">الشهر ده</button>
+        <button type="button" data-range="last_month">الشهر اللي فات</button>
+      </span>
+    </div>
+    <div class="form-row">
+      <span class="mp-pick" data-target="fpReport"><label>الشهر</label> <input type="month">
+        <button type="button" data-mp="first">الفترة الأولى</button><button type="button" data-mp="second">الفترة التانية</button><button type="button" data-mp="month">الشهر كله</button></span>
+    </div>
+    <div class="form-row">
+      <label>من</label> <input type="date" id="fpReportStart">
+      <label>إلى</label> <input type="date" id="fpReportEnd">
+      <button id="fpReportBtn" class="primary">عرض</button>
+      <button id="fpReportExportBtn" class="secondary" title="ملف واحد فيه البصمة ومواعيد الأتوبيسات للفترة دي">تصدير Excel (البصمة + الأتوبيسات)</button>
+    </div>
+    <div id="fpPullMsg" class="hint"></div>
+    <div class="map-tools fp-filters">
+      <button type="button" data-f="all" class="fp-f active">الكل <span></span></button>
+      <button type="button" data-f="noscan" class="fp-f">مبصمش <span></span></button>
+      <button type="button" data-f="unresolved" class="fp-f" title="مبصمش ولسه متسجلوش سبب">مبصمش (من غير سبب) <span></span></button>
+      <button type="button" data-f="late" class="fp-f">متأخر <span></span></button>
+      <span class="fp-print">
+        <select id="fpPrintWhat" title="إيه اللي يتطبع">
+          <option value="noscan">مبصمش (الكل)</option>
+          <option value="unresolved">مبصمش (من غير سبب)</option>
+          <option value="all">الكل</option>
+        </select>
+        <button type="button" id="fpPrintBtn" class="secondary" title="ورقة للمراجعة للأيام المختارة">🖨 طباعة</button>
+      </span>
+    </div>
+    <div id="fpReportInfo" class="hint"></div>
+    <p class="hint" data-need="edit" style="margin:4px 0">عمود <b>"يتسجل"</b>: اللي بصم بيتسجل "حضور" لوحده كل ليلة. اللي مبصمش
+      اختار له السبب واضغط <b>"حفظ"</b> - بيتحفظ في البرنامج، ولو اليوم ليه سجل بيتكتب فيه كمان. مفيش سجل جديد بيتعمل:
+      لما سجل الأيام دي يتعمل بعدين بياخدهم لوحده. (للأسبوع/الشهر: اختار "مبصمش" تظهر الأيام).
+      <b>للتراجع:</b> رجّع الاختيار لـ "—" واضغط حفظ.</p>
+    <div class="map-scroll fp-scroll"><table id="fpReportTable" class="simple-table"></table></div>
+    <div class="map-tools" data-need="edit">
+      <button id="fpSaveBtn" class="primary" disabled>حفظ</button>
+      <span id="fpSaveMsg" class="hint"></span>
+    </div>
+  </div>
+
+  <div class="card" id="busCard">
+    <h3>مواعيد الأتوبيسات</h3>
+    <p class="hint" id="busHint">ميعاد وصول كل أتوبيس = أول بصمة في <b>أول</b> مجموعة من ركابه بصموا ورا بعض،
+      وميعاد الانصراف = آخر بصمة انصراف في <b>آخر</b> مجموعة. اللي بصم لوحده بعيد عن المجموعة بيظهر "خارج المجموعة".
+      <b>دبل كليك على أي خط</b> يوريك مواعيد حضور وانصراف كل راكب.</p>
+    <div class="map-tools">
+      <span class="quick-dates" data-target="bus">
+        <button type="button" data-range="today">النهارده</button>
+        <button type="button" data-range="yesterday">امبارح</button>
+        <button type="button" data-range="week">الأسبوع ده</button>
+        <button type="button" data-range="month">الشهر ده</button>
+        <button type="button" data-range="last_month">الشهر اللي فات</button>
+      </span>
+      <label>من</label> <input type="date" id="busStart">
+      <label>إلى</label> <input type="date" id="busEnd">
+      <button id="busBtn" class="primary">عرض</button>
+    </div>
+    <div id="busInfo" class="hint"></div>
+    <div class="table-scroll"><table id="busSummary" class="compact-table bus-table"></table></div>
+    <div class="map-scroll bus-days"><table id="busDays" class="compact-table bus-table"></table></div>
+    <details id="busRidersBox" class="map-box">
+      <summary>ركاب كل خط <span id="busRidersCount" class="hint"></span></summary>
+      <div class="map-tools" data-need="manage">
+        <label>تجمّع الأتوبيس خلال</label> <input type="number" id="busWindow" min="1" max="60" style="width:55px"> <span class="hint">دقيقة</span>
+        <label>أقل عدد ركاب</label> <input type="number" id="busMinGroup" min="1" max="50" style="width:55px">
+        <button id="busSettingsSave">حفظ</button>
+        <span class="hint">|</span>
+        <input type="text" id="busNewName" placeholder="اسم خط جديد">
+        <button id="busAddBtn">إضافة خط</button>
+      </div>
+      <div id="busList" class="map-tools"></div>
+      <div class="map-tools">
+        <input type="text" id="busRiderSearch" placeholder="بحث باسم">
+        <select id="busRiderFilter"><option value="">كل الموظفين</option><option value="none">من غير خط</option></select>
+      </div>
+      <div class="map-scroll"><table id="busRidersTable" class="compact-table"></table></div>
+    </details>
+  </div>
+
+  <div class="card" data-need="scanner_import">
+    <h3>استيراد ملف ماكينة البصمة (يدوي - لو الجهاز مش متاح)</h3>
+    <p class="hint">
+      ارفع ملف الماكينة الشهري (Excel أو RTF) كما هو. البرنامج هيعرض أسماء الماكينة وجنب كل
+      اسم الموظف المقابل له في البرنامج - راجعهم وعدّل أي اسم غلط، وبعدها اضغط حفظ.
+      الربط بيتحفظ، فالشهر الجاي الأسماء هتتربط لوحدها. <b>مفيش حاجة بتتسجل قبل ما تضغط حفظ.</b>
+    </p>
+    <div class="form-row">
+      <input type="file" id="scanFile" accept=".xls,.xlsx,.rtf">
+      <button id="scanPreviewBtn" class="primary">قراءة الملف</button>
+      <span id="scanImportStatus" class="hint"></span>
+    </div>
+    <h4 style="margin:14px 0 6px">ملفات البصمة اللي اتسجلت</h4>
+    <div class="table-scroll"><table id="scanImportsTable" class="simple-table"></table></div>
+    <div id="scanMatchWrap" class="hidden">
+      <div id="scanMatchInfo" class="hint"></div>
+      <div class="table-scroll"><table id="scanMatchTable" class="simple-table"></table></div>
+      <div id="scanUnscannedWrap"></div>
+      <div class="grid-toolbar">
+        <button id="scanSaveBtn" class="primary">حفظ ربط الأسماء والبصمات</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>مراجعة الحضور مقابل البصمة</h3>
+    <div class="form-row">
+      <label>القسم</label>
+      <select id="scanReviewType"></select>
+      <span class="quick-dates" data-target="scanReview">
+        <button type="button" data-range="today">النهارده</button>
+        <button type="button" data-range="week">الأسبوع ده</button>
+        <button type="button" data-range="month">الشهر ده</button>
+        <button type="button" data-range="last_month">الشهر اللي فات</button>
+      </span>
+      <label>من تاريخ</label>
+      <input type="date" id="scanReviewStart">
+      <label>إلى تاريخ</label>
+      <input type="date" id="scanReviewEnd">
+      <label>عرض</label>
+      <select id="scanReviewFilter">
+        <option value="">كل المخالفات</option>
+        <option value="all">كل الأيام (بمواعيد الحضور والانصراف)</option>
+        <option value="no_scan">مكتوب حضور بدون بصمة فقط</option>
+        <option value="partial">بصمة انصراف فقط</option>
+        <option value="contradiction">تناقض مع البصمة</option>
+        <option value="override">المؤكد يدوياً</option>
+      </select>
+      <button id="scanReviewBtn" class="primary">عرض</button>
+    </div>
+    <div class="map-tools fp-pick">
+      <b>بصمة موظف يوم بيوم:</b>
+      <select id="fpPickEmp"><option value="">اختار الموظف...</option></select>
+      <button id="fpPickBtn" class="primary">عرض</button>
+      <span class="hint">(أو دبل كليك على أي اسم في القايمة تحت أو في تقرير البصمة)</span>
+    </div>
+    <div id="scanReviewBanner"></div>
+    <div id="scanReviewInfo" class="hint"></div>
+    <div id="scanReviewBody"></div>
+  </div>
+</section>
+
+<section id="tab-manage" class="tab-panel">
+  <div class="card" data-need="sections">
+    <h3>إضافة نوع سجل جديد</h3>
+    <div class="form-row">
+      <input type="text" id="newTypeName" placeholder="اسم النوع، مثال: عمال الوردية">
+      <select id="newTypeKind">
+        <option value="biweekly">أسبوعين (فنيين / سائقين)</option>
+        <option value="monthly">شهري (باقي الموظفين)</option>
+      </select>
+      <input type="text" id="newTypeGroup" list="groupNames" placeholder="المجموعة (اختياري)، مثال: المهندسين">
+      <button id="addTypeBtn" class="primary">إضافة النوع</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>الأقسام الحالية</h3>
+    <p class="hint">
+      يمكنك تغيير اسم أو نوع فترة أي قسم، أو حذفه. <b>تحذير:</b> حذف قسم يحذف معه
+      كل موظفيه وكل الفترات والسجلات المحفوظة الخاصة بهم نهائياً.
+    </p>
+    <p class="hint">
+      <b>المجموعة</b> (زي المهندسين / الأمن / المشتريات / الحسابات) بتجمع الأقسام تحت اسم واحد في قوائم الأقسام
+      وفي تقرير المرتبات بس - كل قسم بيفضل ليه سجله ونموذج الـ Excel بتاعه زي ما هو. سيبها فاضية للقسم اللي مش في مجموعة.
+    </p>
+    <datalist id="groupNames"></datalist>
+    <ul id="typesList" class="employee-list"></ul>
+  </div>
+
+  <div class="card">
+    <h3>إدارة الموظفين</h3>
+    <div class="form-row">
+      <label>اختر النوع</label>
+      <select id="manageTypeSelect"></select>
+    </div>
+    <div class="form-row">
+      <input type="text" id="newEmployeeName" placeholder="اسم الموظف الجديد">
+      <input type="text" id="newEmployeeJobTitle" placeholder="الوظيفه (اختياري)">
+      <button id="addEmployeeBtn" class="primary">إضافة</button>
+    </div>
+    <ul id="employeeList" class="employee-list"></ul>
+  </div>
+</section>
+
+<section id="tab-users" class="tab-panel">
+  <div class="card">
+    <h3>إضافة مستخدم</h3>
+    <p class="hint">
+      <b>عامل</b>: يعمل سركى قسمه من "عرض قسم لأي فترة" (الفترة الأولى أو التانية)، ويكتب السهر والخصم والحافز والمواصلات والملاحظات (مش الحالة)، ويبعته للمشرف - بس كده.
+      <b>مشرف</b>: كل اللي العامل بيعمله + يراجع ويعدّل سراكى العمال (الحالة كمان)، والطباعة.
+      السجل عنده يا "تحت المراجعة" (يقدر يعدّل ويرجّعه للعامل)، يا اتبعت للمشرف العام (خلاص - ميقدرش يعدّل إلا لو اترجعله).
+      <b>مشرف عام</b>: بيستلم السراكى من المشرف، يراجعها ويعدّلها، وبعدين يبعتها للمدير للاعتماد أو يرجّعها للمشرف. مبيعتمدش.
+      عنده نماذج الـ Excel والاستيراد وفترات الشهور، ويمسح أي سركى مش معتمد.
+      وكمان بيضيف ويعدّل المستخدمين (عامل / مشرف / حسابات بس - مش المدير ولا مشرف عام تاني) والموظفين والأقسام - في أقسامه بس
+      (إضافة أو حذف قسم كامل لو معاه "كل الأقسام").
+      <b>مدير</b>: كل حاجة + اعتماد السجلات (في أي خطوة)، أو إرجاعها للمشرف العام أو للمشرف.
+      <b>حسابات</b>: يشوف السجلات <b>المعتمدة بس</b> وملخص الموظفين وتقرير المرتبات ويصدّر Excel - من غير أي تعديل.
+      كل حد غير المدير بيشوف بس الأقسام اللي تحددها (أو "كل الأقسام").
+      "صلاحية البصمة" للمشرف والمشرف العام = يشوف مقارنة البصمة ويأكد البصمات الناقصة يدوياً (ولو معاه كل الأقسام، يقدر كمان يستورد ملف الماكينة).
+    </p>
+    <div id="newUserForm"></div>
+  </div>
+  <div class="card">
+    <h3>المستخدمين الحاليين</h3>
+    <div class="table-scroll"><table id="usersTable" class="simple-table users-table"></table></div>
+  </div>
+</section>
+
+</main>
+
+<div id="passwordModal" class="modal-overlay hidden">
+  <div class="modal-card auth-card">
+    <div class="modal-header">
+      <h3>تغيير كلمة السر</h3>
+      <button id="passwordCloseBtn" class="modal-close" type="button">×</button>
+    </div>
+    <label>كلمة السر الحالية</label>
+    <input type="password" id="pwCurrent" autocomplete="current-password">
+    <label>كلمة السر الجديدة (6 على الأقل)</label>
+    <input type="password" id="pwNew" autocomplete="new-password">
+    <label>تأكيد كلمة السر الجديدة</label>
+    <input type="password" id="pwNew2" autocomplete="new-password">
+    <button id="pwSaveBtn" class="primary" type="button">حفظ</button>
+  </div>
+</div>
+
+<div id="fpPersonModal" class="modal-overlay hidden">
+  <div class="modal-card fp-person-card">
+    <div class="modal-header">
+      <h3 id="fpPersonName"></h3>
+      <button id="fpPersonCloseBtn" class="modal-close" type="button">×</button>
+    </div>
+    <div class="map-tools">
+      <label>من</label> <input type="date" id="fpPersonStart">
+      <label>إلى</label> <input type="date" id="fpPersonEnd">
+      <button id="fpPersonRefreshBtn">عرض</button>
+      <span class="quick-dates" data-target="fpPerson">
+        <button type="button" data-range="week">الأسبوع ده</button>
+        <button type="button" data-range="month">الشهر ده</button>
+        <button type="button" data-range="last_month">الشهر اللي فات</button>
+      </span>
+    </div>
+    <div id="fpPersonInfo" class="scan-summary"></div>
+    <div class="map-scroll fp-person-scroll"><table id="fpPersonTable" class="compact-table"></table></div>
+  </div>
+</div>
+
+<div id="busDetailModal" class="modal-overlay hidden">
+  <div class="modal-card fp-person-card">
+    <div class="modal-header">
+      <h3 id="busDetailTitle"></h3>
+      <button id="busDetailCloseBtn" class="modal-close" type="button">×</button>
+    </div>
+    <div class="map-tools">
+      <label>من</label> <input type="date" id="busDetailStart">
+      <label>إلى</label> <input type="date" id="busDetailEnd">
+      <button id="busDetailRefreshBtn">عرض</button>
+      <span class="hint">✓ = جه/مشي مع الأتوبيس، ✗ = لوحده (خارج المجموعة)</span>
+    </div>
+    <div class="map-scroll fp-person-scroll"><table id="busDetailTable" class="compact-table bus-table"></table></div>
+  </div>
+</div>
+
+<div id="summaryModal" class="modal-overlay hidden">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 id="summaryEmpName"></h3>
+      <button id="summaryCloseBtn" class="modal-close">×</button>
+    </div>
+    <div id="summaryJobTitle" class="hint"></div>
+    <div id="summaryScan" class="scan-summary"></div>
+    <div class="form-row">
+      <label>من تاريخ</label>
+      <input type="date" id="summaryStart">
+      <label>إلى تاريخ</label>
+      <input type="date" id="summaryEnd">
+      <button id="summaryRefreshBtn">تحديث</button>
+      <button id="summaryAllTimeBtn">كل التاريخ</button>
+    </div>
+    <div id="summaryBody"></div>
+  </div>
+</div>
+
+<script>
+window.STATUSES = {{ statuses|tojson }};
+window.WEEKEND_STATUSES = {{ weekend_statuses|tojson }};
+window.WEEKEND_WORKER_STATUSES = {{ weekend_worker_statuses|tojson }};
+window.GUARD_STATUSES = {{ guard_statuses|tojson }};
+window.SCAN_RULES = {{ scan_rules|tojson }};
+window.ME = {{ me|tojson }};
+window.WORKFLOW = {{ workflow|tojson }};
+</script>
+<script src="{{ url_for('static', filename='app.js', v=asset_version) }}"></script>
+</body>
+</html>

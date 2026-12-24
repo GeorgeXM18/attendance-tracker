@@ -1,0 +1,13 @@
+{
+ "_about": "Sample data. Fingerprint device number (ZKTime Badgenumber) -> name in ZKTime. Loaded into the app on first start (db.init_db).",
+ "names": {
+  "1": "موظف نموذجي 1",
+  "2": "موظف نموذجي 2",
+  "3": "موظف نموذجي 3",
+  "4": "موظف نموذجي 4",
+  "5": "موظف نموذجي 5",
+  "6": "موظف نموذجي 6",
+  "7": "موظف نموذجي 7",
+  "8": "موظف نموذجي 8"
+ }
+}

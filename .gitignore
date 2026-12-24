@@ -1,0 +1,13 @@
+# Real data never goes into the code repo - it lives in the server's Docker volume.
+attendance.db
+attendance.db-wal
+attendance.db-shm
+secret_key
+data/
+backups/
+server_package/
+*.tar
+*.log
+__pycache__/
+*.pyc
+backup_key

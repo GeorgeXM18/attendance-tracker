@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إعداد حساب المدير - سجل حضور الموظفين</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_version) }}">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>سجل حضور الموظفين</h1>
+    <div class="sub">شركة نموذجية</div>
+  </div>
+</header>
+<main>
+  <form method="post" class="card auth-card">
+    <h3>أول تشغيل: إنشاء حساب المدير</h3>
+    <p class="hint">الحساب ده ليه كل الصلاحيات، ومنه تقدر تضيف باقي المستخدمين وتحدد صلاحياتهم.</p>
+    {% if error %}<p class="auth-error">{{ error }}</p>{% endif %}
+    <label>اسم المستخدم (للدخول)</label>
+    <input type="text" name="username" autocomplete="username" required autofocus>
+    <label>الاسم الظاهر</label>
+    <input type="text" name="display_name" placeholder="مثال: اسم المسؤول">
+    <label>كلمة السر (6 على الأقل)</label>
+    <input type="password" name="password" autocomplete="new-password" required>
+    <label>تأكيد كلمة السر</label>
+    <input type="password" name="password2" autocomplete="new-password" required>
+    <button type="submit" class="primary">إنشاء الحساب والدخول</button>
+  </form>
+</main>
+</body>
+</html>

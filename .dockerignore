@@ -1,0 +1,14 @@
+.git
+attendance.db*
+secret_key
+data/
+backups/
+server_package/
+*.tar
+__pycache__/
+*.pyc
+*.log
+*.bat
+desktop_app.py
+requirements-desktop.txt
+backup_key

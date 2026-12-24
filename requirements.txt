@@ -1,0 +1,5 @@
+Flask>=3.0
+openpyxl>=3.1
+xlrd>=2.0
+waitress>=3.0
+pyzk>=0.9

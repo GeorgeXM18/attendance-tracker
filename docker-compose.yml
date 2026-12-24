@@ -1,0 +1,21 @@
+services:
+  attendance:
+    build: .
+    image: attendance-tracker:latest
+    container_name: attendance
+    restart: unless-stopped        # comes back by itself after a reboot / crash
+    ports:
+      - "5000:5000"
+    environment:
+      TZ: Africa/Cairo
+      KEEP_BACKUPS: "30"
+    volumes:
+      # The live database lives in a Docker volume, NOT a Windows folder:
+      # SQLite can get corrupted over Windows folder sharing.
+      - attendance-data:/data
+      # Backups are plain file copies, so a normal Windows folder is fine -
+      # open it in Explorer to grab/restore one.
+      - ./backups:/backups
+
+volumes:
+  attendance-data:
